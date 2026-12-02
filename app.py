@@ -1,7 +1,7 @@
 """Streamlit interface for SynthForge.
 
-The page collects a topic, a row count, and an optional seed, then asks
-``generators`` for a fictional table. The generated frame is validated and
+The page collects a country, a topic, a row count, and an optional seed, then
+asks ``generators`` for a fictional table. The generated frame is validated and
 returned with compact dtypes, so previews stay small in memory.
 """
 
@@ -9,7 +9,12 @@ from __future__ import annotations
 
 import streamlit as st
 
-from generators import generate_dataset, list_categories
+from generators import (
+    CURRENCY_COLUMN,
+    generate_dataset,
+    list_categories,
+    list_countries,
+)
 
 st.set_page_config(page_title="SynthForge", page_icon=":material/dataset:", layout="wide")
 
@@ -23,9 +28,12 @@ st.info(
 
 categories = list_categories()
 labels = {category.label: category.key for category in categories}
+countries = list_countries()
+country_labels = {country.label: country.code for country in countries}
 
 with st.sidebar:
     st.header("Generate")
+    selected_country_label = st.selectbox("Country", list(country_labels))
     selected_label = st.selectbox("Dataset", list(labels))
     n_rows = st.number_input(
         "Number of records", min_value=1, max_value=5000, value=50
@@ -41,9 +49,20 @@ with st.sidebar:
     generate_clicked = st.button("Generate dataset", type="primary")
 
 category_key = labels[selected_label]
+country_code = country_labels[selected_country_label]
 selected = next(category for category in categories if category.key == category_key)
+selected_country = next(
+    country for country in countries if country.code == country_code
+)
+currency_note = (
+    f" · {selected_country.currency_code}"
+    if CURRENCY_COLUMN in selected.columns
+    else ""
+)
 st.subheader(selected.label)
-st.caption(selected.description)
+st.caption(
+    f"{selected.description} · {selected_country.label}{currency_note}"
+)
 with st.expander("Columns", expanded=False):
     st.write(", ".join(f"`{name}`" for name in selected.columns))
 
@@ -53,6 +72,7 @@ if generate_clicked:
             category_key,
             int(n_rows),
             seed=int(seed) if use_seed else None,
+            country=country_code,
         )
     except (NotImplementedError, ValueError) as exc:
         st.warning(str(exc))
