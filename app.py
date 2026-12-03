@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from exporters import to_csv, to_excel, to_json, to_parquet
 from generators import (
     CURRENCY_COLUMN,
     generate_dataset,
@@ -80,3 +81,36 @@ if generate_clicked:
         footprint_kb = frame.memory_usage(deep=True).sum() / 1024
         st.caption(f"{len(frame):,} records · {footprint_kb:,.0f} KB in memory")
         st.dataframe(frame, width="stretch", hide_index=True)
+
+        seed_token = f"seed{int(seed)}" if use_seed else "random"
+        base_name = (
+            f"synthforge_{category_key}_{country_code}_{len(frame)}rows_{seed_token}"
+        )
+        downloads = (
+            ("CSV", to_csv(frame), "text/csv", "csv"),
+            ("JSON", to_json(frame), "application/json", "json"),
+            (
+                "Excel",
+                to_excel(frame),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "xlsx",
+            ),
+            (
+                "Parquet",
+                to_parquet(frame),
+                "application/vnd.apache.parquet",
+                "parquet",
+            ),
+        )
+        st.caption("Download this dataset")
+        download_columns = st.columns(len(downloads))
+        for column, (label, payload, mime, extension) in zip(
+            download_columns, downloads
+        ):
+            column.download_button(
+                label=f"Download {label}",
+                data=payload,
+                file_name=f"{base_name}.{extension}",
+                mime=mime,
+                on_click="ignore",
+            )

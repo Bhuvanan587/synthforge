@@ -23,6 +23,10 @@ network calls and never uses real personal data.
   consistency before it is shown.
 - **Compact data** — repeated text is stored as categorical data and integers
   are downcast, reducing memory use without changing values.
+- **Four download formats** — save the generated table as CSV, JSON, Excel
+  (`.xlsx`), or Parquet. CSV uses a UTF-8 BOM so Chinese and German names open
+  correctly in Excel, and filenames record the category, country, row count,
+  and seed.
 - **Synthetic by design** — every row carries `data_origin = "synthetic"`.
 
 ## Countries
@@ -81,6 +85,9 @@ The app opens in your browser at `http://localhost:8501`.
 4. Leave **Use a fixed random seed** enabled for repeatable output, or disable
    it for fresh data on every run.
 5. Click **Generate dataset**.
+6. Use the **Download CSV**, **Download JSON**, **Download Excel**, or
+   **Download Parquet** button below the preview to save the table. Downloads
+   keep the preview visible, so you can export more than one format.
 
 The generated table is validated and displayed in the main panel. Dataset
 columns are listed in the **Columns** expander above the preview.
@@ -88,11 +95,13 @@ columns are listed in the **Columns** expander above the preview.
 ## How it works
 
 ```text
-app.py            Streamlit interface
-generators.py     country profiles, category metadata, lookup tables, generators
-validators.py     schema and consistency checks
-requirements.txt  pinned runtime dependencies
-docs/             additional documentation
+app.py             Streamlit interface
+generators.py      country profiles, category metadata, lookup tables, generators
+validators.py      schema and consistency checks
+exporters.py       CSV, JSON, Excel, and Parquet serialization
+check_exports.py   standalone round-trip check for every category and country
+requirements.txt   pinned runtime dependencies
+docs/              additional documentation
 ```
 
 Generation is split into three stages:
